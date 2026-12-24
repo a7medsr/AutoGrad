@@ -1,0 +1,69 @@
+@startuml
+skinparam dpi 140
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  LifeLineBorderColor #2E5395
+  ParticipantBorderColor #2E5395
+  ParticipantBackgroundColor #DCE6F2
+  ActorBorderColor #2E5395
+  ActorBackgroundColor #DCE6F2
+  GroupBorderColor #2E5395
+}
+title Sequence Diagram – Schedule Seminar with Tasks
+
+actor Supervisor as A
+boundary ":SeminarForm" as UI
+participant ":SuperVisor" as S
+participant ":Team" as T
+participant ":Seminar" as SEM
+participant ":Task" as TK
+
+A -> UI : open "Add Seminar" for a team
+activate UI
+A -> UI : enter Title, Date, Location
+UI -> S : addSeminar(team, title, date, location)
+activate S
+
+alt date is invalid (in the past or empty)
+  S --> UI : error "Invalid date"
+  UI --> A : show error message
+else date is valid
+  S -> SEM ** : <<create>> new Seminar(Id, Title, Date, Location)
+  activate SEM
+  SEM --> S : seminar
+  deactivate SEM
+  S -> T : Seminars.Add(seminar)
+  activate T
+  T --> S : added
+  deactivate T
+  S --> UI : seminar : Seminar
+  deactivate S
+
+  opt Supervisor adds seminar tasks
+    loop for each task
+      A -> UI : enter task Title, Date, Description
+      UI -> S : addTask(seminar, title, date, description)
+      activate S
+      S -> TK ** : <<create>> new Task(Id, Title, Date, Description,\nStatus = Waiting, SeminarId = seminar.Id)
+      activate TK
+      TK --> S : task
+      deactivate TK
+      S -> SEM : ListOfTasks.Add(task)
+      activate SEM
+      SEM --> S : added
+      deactivate SEM
+      S -> T : Tasks.Add(task)
+      activate T
+      T --> S : added
+      deactivate T
+      S --> UI : task : Task
+      deactivate S
+    end
+  end
+
+  UI --> A : show seminar and its tasks on the team page
+end
+deactivate UI
+@enduml
